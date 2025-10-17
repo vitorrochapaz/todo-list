@@ -1,0 +1,44 @@
+﻿@inject TodoService TodoService
+
+@if (EditedTodo is not null)
+{
+    <h4 class="mt-2">Modificar Tarefa</h4>
+    <form>
+        <div class="mt-2">
+            <label class="form-label" for="">Título</label>
+            <InputText class="form-control" required @bind-Value="EditedTodo.Title" />
+        </div>
+        <div class="mt-2">
+            <label class="form-label" for="">Descrição</label>
+            <InputTextArea class="form-control" required @bind-Value="EditedTodo.Description" />
+        </div>
+        <div class="mt-2">
+            <label class="form-label" for="">Prioridade</label>
+            <select class="form-select" @bind="EditedTodo.Priority">
+                <option value="null">Selecione a prioridade</option>
+                @foreach (var item in Enum.GetValues(typeof(TodoPriority)))
+                {
+                    <option value="@item">@item</option>
+                }
+            </select>
+        </div>
+        <div class="mt-4">
+            <button class="btn btn-dark" @onclick="SaveTodoAsync">Salvar</button>
+            <button class="btn btn-outline-secondary">Cancelar</button>
+        </div>
+    </form>
+}
+
+@code {
+    [Parameter]
+    public Todo? EditedTodo { get; set; } = new();
+
+    private async Task SaveTodoAsync()
+    {
+        if (EditedTodo is not null)
+        {
+            await TodoService.UpdateAsync(EditedTodo);
+        }
+    }
+
+}

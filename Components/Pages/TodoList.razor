@@ -1,0 +1,107 @@
+﻿@page "/todolist"
+@rendermode InteractiveServer
+@inject TodoService TodoService
+@using todo.list.Services;
+
+
+<PageTitle>Lista de Tarefas</PageTitle>
+<h3>Lista de Tarefas</h3>
+
+<button class="btn btn-dark" @onclick="GetActiveTodosAsync">Recarregar</button>
+
+@if (todos != null && todos.Any())
+{
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Title</th>
+            <th>Priority</th>
+            <th>Done</th>
+            <th>DoneDate</th>
+            <th>*</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var todo in todos)
+        {
+        <tr 
+            style="cursor: pointer; @(todo.Done ? "text-decoration: line-through;" : "")" 
+            class="@(todo.Priority == TodoPriority.Urgent ? "table-danger" : "")" 
+            @onclick="() => ChangePriorityAsync(todo)">
+            
+            <td>@todo.Title</td>
+            <td>@todo.Priority</td>
+            <td><input type="checkbox" checked="@todo.Done" @onchange="() => UpdateDoneDate(todo)"></td>
+            <td>@(todo.DoneDate.HasValue ? todo.DoneDate.Value.ToString("dd/MM/yyyy") : "" )</td>
+            <td>
+                <button class="btn btn-dark" @onclick="() => EditTodo(todo)">Editar</button>
+                <button class="btn btn-danger" @onclick="() => RemoveTodoAsync(todo)">Excluir</button>
+            </td>
+        </tr>
+        @if (todo.Edit is true)
+        {
+        <tr>
+            <td colspan="5">
+                <FormTodo EditedTodo="todo"></FormTodo>
+            </td>
+        </tr>
+                }
+       }
+    </tbody>
+    </table>
+} else
+{
+    <p>Nenhuma tarefa listada</p>
+}
+
+<button class="btn btn-dark" @onclick="AddTodoAsync">Adicionar Tarefa</button>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        await GetActiveTodosAsync();
+    }
+
+    private List<Todo>? todos;
+    private async Task GetActiveTodosAsync()
+    {
+        todos = await TodoService.GetActiveTodosAsync();
+    } 
+    private async Task AddTodoAsync()
+    {
+        await TodoService.NewTodoAsync();
+        await GetActiveTodosAsync();
+    }
+
+    private void UpdateDoneDate(Todo todo)
+    {
+        if (todo.Done)
+        {
+            todo.DoneDate = null;
+            todo.Done = false;
+        } else
+        {
+            todo.DoneDate = DateTime.Now;
+            todo.Done = true;
+        }
+    }
+
+    private async Task RemoveTodoAsync(Todo todo)
+    {
+        await TodoService.RemoveAsync(todo);
+        await GetActiveTodosAsync();
+    }
+
+    private void EditTodo(Todo todo)
+    {
+        todo.Edit = !todo.Edit;
+    }
+
+    private async Task ChangePriorityAsync(Todo todo)
+    {
+        var priorityIndex = (int)todo.Priority;
+        priorityIndex++;
+        todo.Priority = priorityIndex > 3 ? TodoPriority.Urgent : (TodoPriority)priorityIndex;
+        await TodoService.UpdateAsync(todo);
+    }
+}
